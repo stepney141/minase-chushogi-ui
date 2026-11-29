@@ -1,7 +1,7 @@
 # minase-chushogi-ui
 
 `@stepney141/minase-chushogi-ui` は、開発用 GUI の `minase-gui` とブラウザ対局アプリの `minase-chushogi-wasm` が共有する中将棋の画面部品である。
-盤の表示、開始局面の読み書き、規則の表、日英の文言、CSS、駒の画像を収める。
+盤、棋譜、評価値グラフ、探索情報、対局の状態、接続ログ、開始局面の編集のほか、規則の表、日英の文言、CSS、駒の画像を収める。
 
 ## GitHub からの取り込み
 
@@ -12,11 +12,11 @@ npm のレジストリには公開せず、パッケージの `version` は `0.0
 "@stepney141/minase-chushogi-ui": "github:stepney141/minase-chushogi-ui#<40桁のSHA>"
 ```
 
-盤の描画に使う `shogiground` は `peerDependencies` で `^0.10.3` と指定しているので、アプリがその範囲に合う版を自分の依存として入れる。
-Vite の `resolve.dedupe` にも `shogiground` を指定し、`npm link` で同時に編集するときも、アプリと共通部品が同じ実体を使うようにする。
+盤の描画に使う `shogiground` は `^0.10.3`、評価値グラフに使う Chart.js（`chart.js`）は `^4.5.1` を `peerDependencies` で指定しているので、アプリがそれぞれの範囲に合う版を自分の依存として入れる。
+Vite の `resolve.dedupe` にも `shogiground` と `chart.js` を指定し、`npm link` で同時に編集するときも、アプリと共通部品が同じ実体を使うようにする。
 
 ```ts
-resolve: { dedupe: ["shogiground"] },
+resolve: { dedupe: ["shogiground", "chart.js"] },
 ```
 
 ## アプリの入口で読み込むもの
@@ -37,6 +37,13 @@ import "@stepney141/minase-chushogi-ui/styles.css";
 盤を作る `@stepney141/minase-chushogi-ui/board` の `createBoardView` には、第4引数に移動先を照会する関数 `DestinationQuery` を渡す。
 関数は SFEN の盤面部分とクリックした升名（例: `5f`）を受け取り、移動先の升名の一覧を `Promise<readonly string[]>` で返す。
 必要なら第5引数に盤の入力を処理する `BoardInputHandlers` を渡す。
+
+`@stepney141/minase-chushogi-ui/board-panel` の `createBoardPanel` を使う場合も、第4引数に同じ `DestinationQuery` を渡す。
+パネルがその関数を `createBoardView` に渡す。
+
+開始局面を編集する場合は、パネルの `editPosition` または `@stepney141/minase-chushogi-ui/position-editor` の `createPositionEditor` に渡すオプションの `preview` に、`PositionPreviewQuery` を指定する。
+この型は `@stepney141/minase-chushogi-ui/position-preview` から読み込める。
+関数は起点の SFEN、USI の着手列、規則の指定文字列を受け取り、着手を適用した後の局面の SFEN（`sfen`）と着手ごとの盤面の列（`boards`）を `Promise<PositionPreview>` で返す。
 
 ## TypeScript とインストールの条件
 
