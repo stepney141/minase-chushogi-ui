@@ -37,6 +37,7 @@ export function boardPanelTemplate(): string {
   `;
 }
 
+/** Mounts the game board panel; the board asks `queryDestinations` for the squares a clicked piece reaches. */
 export function createBoardPanel(
   root: ParentNode,
   initialSfen: string,
