@@ -1,7 +1,7 @@
 # minase-chushogi-ui
 
 `@stepney141/minase-chushogi-ui` は、開発用 GUI の `minase-gui` とブラウザ対局アプリの `minase-chushogi-wasm` が共有する中将棋の画面部品である。
-盤、棋譜、評価値グラフ、探索情報、対局の状態、接続ログ、開始局面の編集のほか、規則の表、日英の文言、CSS、駒の画像を収める。
+盤、棋譜、評価値グラフ、探索情報、対局の状態、接続ログ、開始局面の編集のほか、規則設定、確認ダイアログ、日英の文言、CSS、駒の画像を収める。
 
 ## GitHub からの取り込み
 
@@ -21,9 +21,8 @@ resolve: { dedupe: ["shogiground", "chart.js"] },
 
 ## アプリの入口で読み込むもの
 
-言語を決めるだけのモジュールを作り、アプリの入口の最初の `import` に置く。
-そのモジュールで `@stepney141/minase-chushogi-ui/i18n` の `setLanguage` を1回だけ呼ぶ。
-規則の表などはモジュールの評価中に文言を求めるため、入口の本文で言語を決めると静的な `import` の評価に間に合わない。
+アプリの入口で `@stepney141/minase-chushogi-ui/i18n` の `setLanguage` を1回だけ呼ぶ。
+規則の表や各部品の文言は、それらを参照・描画する時点の言語で生成する。
 言語を設定する前に `language()` や `tr()` を呼ぶと例外になり、同じ言語でも2回目の `setLanguage` は例外になる。
 URL やブラウザの設定を使って言語を選ぶ場合も、その判断はアプリが行う。
 
@@ -38,12 +37,29 @@ import "@stepney141/minase-chushogi-ui/styles.css";
 関数は SFEN の盤面部分とクリックした升名（例: `5f`）を受け取り、移動先の升名の一覧を `Promise<readonly string[]>` で返す。
 必要なら第5引数に盤の入力を処理する `BoardInputHandlers` を渡す。
 
-`@stepney141/minase-chushogi-ui/board-panel` の `createBoardPanel` を使う場合も、第4引数に同じ `DestinationQuery` を渡す。
-パネルがその関数を `createBoardView` に渡す。
+`@stepney141/minase-chushogi-ui/board-panel` の `createBoardPanel(root, initialSfen, orientation, queryDestinations, input?, onReturnLive?)` も同じ照会関数を使う。ただし、人間の手番中にその側の駒を選んだ場合は合法手ドットのみを表示する。
+`boardPanelTemplate()` が上下の対局者バー、状態見出し、終局結果、コピーボタンを含む。独立した `statusCardTemplate()` は使わず、盤面パネルを描画した後に `createStatusCard(root)` でこれらを更新する。
+`bindBoardControls()` で盤の反転と過去局面からの復帰を配線し、復帰処理は第6引数 `onReturnLive` に渡す。棋譜の表示局面が変わるたびに `panel.render(kifu)` を呼ぶ。
+人間対AIでは、`createBoardInput` のオプションに `onSecondStepChange: panel.renderSecondStep` を指定すると、2段階移動の案内が盤面の下に出る。
 
 開始局面を編集する場合は、パネルの `editPosition` または `@stepney141/minase-chushogi-ui/position-editor` の `createPositionEditor` に渡すオプションの `preview` に、`PositionPreviewQuery` を指定する。
 この型は `@stepney141/minase-chushogi-ui/position-preview` から読み込める。
 関数は起点の SFEN、USI の着手列、規則の指定文字列を受け取り、着手を適用した後の局面の SFEN（`sfen`）と着手ごとの盤面の列（`boards`）を `Promise<PositionPreview>` で返す。
+
+## 規則設定と確認ダイアログ
+
+`@stepney141/minase-chushogi-ui/rule-settings-view` の `ruleSettingsTemplate()` を詳細設定へ配置し、`createRuleSettings(root, changed)` で操作を配線する。
+`initialize(value, emptyMessage)` に規則コードと、初期値が空の場合に表示する説明文を渡す。`read()` は正規化したカンマ区切りの規則コードを返す。未選択なら空文字列を返す。
+`render(locked, hachuLocked)` は規則の選択だけを無効化し、個別設定の閲覧は可能なままにする。HaChuの規則に固定する必要がない画面では第2引数に `false` を渡す。
+初期化、入力による変更、およびHaChu固定による自動変更では、表示の更新後に `changed()` が呼ばれる。
+プリセットは `[data-rule-preset]`、基本規則は `[data-rule-option]`、追加特例は `#rule-<コード>` で選べる。
+
+`@stepney141/minase-chushogi-ui/confirm-dialog` の `confirmDialogTemplate()` をページに1つ置き、`createConfirmDialog(root)` の戻り値を保持する。
+`open({ title, description, confirmLabel, onAccept })` で表示する。承認時はダイアログを閉じてから同じタスク内で `onAccept()` を呼ぶ。取消や `close()` では呼ばない。
+対局が終了・中止・異常停止へ遷移したときは、アプリから `close()` を呼ぶ。
+
+詳細設定ダイアログには `.modal`、操作列には `.modal-actions`、タブ列やセグメント切替には `.tab-list` や `.segment-control`、小型の状態表示には `.pill` を使える。
+評価値グラフをタブ内に置く場合は、そのタブを表示した直後に `EvalGraph.resize()` を呼ぶ。
 
 ## TypeScript とインストールの条件
 

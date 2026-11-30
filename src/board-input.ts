@@ -7,6 +7,7 @@ import {
   firstStepDests,
   parseMoveCandidates,
   promotionChoice,
+  hasSingleStep,
 } from "./move-candidates";
 import type { InputEffect, InputEvent, InputState } from "./input-machine";
 import type { MoveCandidate } from "./move-candidates";
@@ -21,6 +22,13 @@ export interface BoardInput {
   forceMovePromotion(orig: Key, dest: Key): boolean;
 }
 
+export interface SecondStepState {
+  readonly active: boolean;
+  readonly canFinishSingleStep: boolean;
+}
+
+const NO_SECOND_STEP: SecondStepState = { active: false, canFinishSingleStep: false };
+
 export interface BoardInputOptions {
   readonly boardView: BoardView;
   readonly humanSeat: Seat;
@@ -29,6 +37,7 @@ export interface BoardInputOptions {
     readonly sfen: string;
     readonly lastMove?: string;
   };
+  readonly onSecondStepChange?: (state: SecondStepState) => void;
 }
 
 export function createBoardInput({
@@ -36,6 +45,7 @@ export function createBoardInput({
   humanSeat,
   submit,
   currentBoard,
+  onSecondStepChange,
 }: BoardInputOptions): BoardInput {
   let candidates: readonly MoveCandidate[] = [];
   let state: InputState = { kind: "idle" };
@@ -68,8 +78,15 @@ export function createBoardInput({
 
   function handle(event: InputEvent): void {
     const next = stepInput(state, event, candidates);
+    const waitingChanged = state.kind !== next.state.kind;
     state = next.state;
     queueMicrotask(() => applyEffect(next.effect));
+    if (waitingChanged) {
+      onSecondStepChange?.(state.kind === "idle" ? NO_SECOND_STEP : {
+        active: true,
+        canFinishSingleStep: hasSingleStep(candidates, state.from, state.mid),
+      });
+    }
   }
 
   function isPromotionChoice(
@@ -91,10 +108,12 @@ export function createBoardInput({
         color: humanSeat,
         dests: firstStepDests(candidates),
       });
+      onSecondStepChange?.(NO_SECOND_STEP);
     },
     endTurn(): void {
       state = { kind: "idle" };
       boardView.setInput(undefined);
+      onSecondStepChange?.(NO_SECOND_STEP);
     },
     onMove(orig, dest, promote): void {
       handle({ type: "moved", orig, dest, promote });

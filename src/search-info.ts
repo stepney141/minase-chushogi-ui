@@ -68,10 +68,10 @@ function renderSeatSearch(
   info: SearchDisplay,
 ): void {
   const values: readonly [string, string][] = [
-    ["depth", formatOptionalNumber(info.depth)],
-    ["score", info.score ?? "—"],
-    ["nodes", formatOptionalNumber(info.nodes)],
-    ["nps", formatOptionalNumber(info.nps)],
+    [tr({ ja: "深さ", en: "Depth" }), formatOptionalNumber(info.depth)],
+    [tr({ ja: "評価値", en: "Score" }), info.score ?? "—"],
+    [tr({ ja: "局面数", en: "Nodes" }), formatOptionalNumber(info.nodes)],
+    [tr({ ja: "速度", en: "NPS" }), formatOptionalNumber(info.nps)],
   ];
   const list = document.createElement("dl");
   list.className = "search-grid";

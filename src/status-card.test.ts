@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameView } from "./game-view";
-import { createStatusCard, statusCardTemplate } from "./status-card";
+import { boardPanelTemplate } from "./board-panel";
+import { createStatusCard } from "./status-card";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -10,7 +11,7 @@ describe("ponder activity", () => {
     { activity: "awaiting-human-move", engine: "あなた", label: "手番 · 入力待ち" },
     { activity: "searching", engine: "HaChu", label: "手番 · 思考中" },
   ] as const)("shows pondering alongside $activity and clears it after the search ends", ({ activity, engine, label }) => {
-    document.body.innerHTML = statusCardTemplate();
+    document.body.innerHTML = boardPanelTemplate();
     const card = createStatusCard(document.body);
     const snapshot: GameView = {
       phase: "playing",

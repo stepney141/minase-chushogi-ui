@@ -13,6 +13,24 @@ function createBoardViewStub(): BoardView {
 }
 
 describe("board input adapter", () => {
+  it("notifies listeners to hide guidance at both turn boundaries even if already idle", () => {
+    const onSecondStepChange = vi.fn();
+    const input = createBoardInput({
+      boardView: createBoardViewStub(),
+      humanSeat: "black",
+      submit: vi.fn(),
+      currentBoard: () => ({ sfen: "position" }),
+      onSecondStepChange,
+    });
+
+    input.beginTurn(["1c1b"]);
+    input.endTurn();
+    expect(onSecondStepChange.mock.calls).toEqual([
+      [{ active: false, canFinishSingleStep: false }],
+      [{ active: false, canFinishSingleStep: false }],
+    ]);
+  });
+
   it("enables legal first steps and disables input at turn end", () => {
     const boardView = createBoardViewStub();
     const input = createBoardInput({

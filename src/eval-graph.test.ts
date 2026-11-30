@@ -1,8 +1,24 @@
 // @vitest-environment jsdom
 import type Chart from "chart.js/auto";
-import { expect, it, vi } from "vitest";
-import { renderEvalGraph } from "./eval-graph";
-import { appendKifuEntry, createKifuFromStartPosition, viewKifuPly } from "./kifu";
+import { afterEach, expect, it, vi } from "vitest";
+import { queryElement } from "./dom";
+import { createEvalGraph, evalCardTemplate, renderEvalGraph } from "./eval-graph";
+import { appendKifuEntry, createKifuFromStartPosition, createKifuState, viewKifuPly } from "./kifu";
+
+// Chart.js owns canvas sizing; jsdom has no canvas renderer.
+vi.mock("chart.js/auto", () => ({
+  default: class {
+    constructor(private readonly canvas: HTMLCanvasElement) {
+      this.resize();
+    }
+
+    resize(): void {
+      this.canvas.width = this.canvas.parentElement!.clientWidth;
+    }
+  },
+}));
+
+afterEach(() => document.body.replaceChildren());
 
 const BOARD = "11k/12/12/12/12/12/12/12/12/12/12/K10G";
 
@@ -52,4 +68,20 @@ it.each([
   expect(chart.data.datasets.map(({ label, data }) => ({ label, data }))).toEqual([
     { label, data: [{ x: 2, y: score }] },
   ]);
+});
+
+it("resizes a chart that was created while its panel was hidden", () => {
+  document.body.innerHTML = evalCardTemplate();
+  const container = queryElement<HTMLElement>("#eval-graph");
+  const canvas = queryElement<HTMLCanvasElement>("#eval-chart");
+  container.hidden = true;
+  Object.defineProperty(container, "clientWidth", { get: () => container.hidden ? 0 : 420 });
+  const kifu = createKifuState(`${BOARD} b`);
+  const view = createEvalGraph(document.body, () => kifu, vi.fn());
+  expect(canvas.width).toBe(0);
+  container.hidden = false;
+
+  view.resize();
+
+  expect(canvas.width).toBe(420);
 });

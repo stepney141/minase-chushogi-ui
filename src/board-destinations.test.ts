@@ -210,27 +210,29 @@ describe("board destination highlights with real Shogiground", () => {
     expect(api.state.drawable.squares).toEqual([]);
   });
 
-  it("does not query a clicked capture destination and forwards input callbacks after clearing", async () => {
+  it("clears an opponent's highlights when selecting an own piece and keeps the legal move", async () => {
     const input = inputHandlers();
     const { view, api } = create(input);
     view.setInput({ color: "black", dests: new Map([["8h", ["9h"]]]) });
-    const request = deferResponse();
+    fetchMock.mockResolvedValueOnce(["9i"]);
+    select(api, "9h");
+    await Promise.resolve();
+    expect(highlights(api)).toEqual(PAWN_HIGHLIGHTS);
+
     input.onSelect.mockImplementation((key) => {
-      if (key === "8h") expect(fetchMock).toHaveBeenCalledExactlyOnceWith(BOARD, key);
-      else expect(api.state.drawable.squares).toEqual([]);
+      if (key === "8h" || key === "9h") expect(api.state.drawable.squares).toEqual([]);
     });
     input.onMove.mockImplementation(() => expect(api.state.drawable.squares).toEqual([]));
     select(api, "8h");
-    request.resolve(["9h"]);
-    await Promise.resolve();
-    expect(highlights(api)).toEqual({ "8h": "destination-origin", "9h": "destination-sente" });
+    expect(highlights(api)).toEqual({});
+    expect(api.state.selected).toBe("8h");
 
     select(api, "9h");
 
     expect(api.state.pieces.get("9h")).toEqual({ role: "lion", color: "sente" });
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(api.state.drawable.squares).toEqual([]);
-    expect(input.onSelect.mock.calls).toEqual([["8h"], ["9h"]]);
+    expect(input.onSelect.mock.calls).toEqual([["9h"], ["8h"], ["9h"]]);
     expect(input.onMove).toHaveBeenCalledExactlyOnceWith("8h", "9h", false);
   });
 
@@ -252,9 +254,10 @@ describe("board destination highlights with real Shogiground", () => {
 
   it("ignores a response after the pieces move but before the deferred callbacks", async () => {
     const { view, api } = create(inputHandlers());
-    view.setInput({ color: "black", dests: new Map([["8h", ["8i"]]]) });
+    // Start the inquiry before the game enables move input.
     const request = deferResponse();
     select(api, "8h");
+    view.setInput({ color: "black", dests: new Map([["8h", ["8i"]]]), selected: "8h" });
     api.selectSquare("8i");
     expect(api.state.pieces.has("8i")).toBe(true);
 

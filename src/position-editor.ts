@@ -35,7 +35,8 @@ export interface PositionEditor {
   toggleOrientation(): void;
 }
 
-const PIECE_GROUPS = [
+function pieceGroups() {
+  return [
   { label: tr({ ja: "成っていない駒", en: "Unpromoted pieces" }), pieces: {
     l: tr({ ja: "香車", en: "Lance" }),
     f: tr({ ja: "猛豹", en: "Ferocious Leopard" }),
@@ -79,7 +80,8 @@ const PIECE_GROUPS = [
     "+p": tr({ ja: "金将（と金）", en: "Gold General (Tokin)" }),
     "+i": tr({ ja: "醉象（成仲人）", en: "Drunk Elephant (promoted Go-Between)" }),
   } },
-];
+  ];
+}
 
 const EMPTY_BOARD = Array(12).fill("12").join("/");
 
@@ -87,7 +89,7 @@ function pieceBoxTemplate(color: Color): string {
   const seat = seatName(color === "sente" ? "black" : "white");
   return `
     <div class="position-piece-box sg-wrap" role="group" aria-label="${tr({ ja: `${seat}の駒箱`, en: `${seat} piece box` })}" data-color="${color}">
-      ${PIECE_GROUPS.map(({ label, pieces }) => `
+      ${pieceGroups().map(({ label, pieces }) => `
         <div class="position-piece-group" role="group" aria-label="${label}">
           ${Object.entries(pieces).map(([letter, pieceName]) => {
             const name = letter === "k" && color === "gote" ? tr({ ja: "玉将", en: "King" }) : pieceName;
@@ -112,15 +114,21 @@ export function createPositionEditor(
 ): PositionEditor {
   container.innerHTML = `
     <div class="position-editor">
+      <div class="position-editor-actions">
+        <div class="segment-control" role="group" aria-label="${tr({ ja: "盤面編集の道具", en: "Position editing tools" })}">
+          <button type="button" id="position-editor-move" aria-pressed="true">${tr({ ja: "移動", en: "Move" })}</button>
+          <button type="button" id="position-editor-erase" aria-pressed="false">${tr({ ja: "消去", en: "Erase" })}</button>
+        </div>
+        <button type="button" class="secondary-button" id="position-editor-initial">${tr({ ja: "初期局面", en: "Initial position" })}</button>
+        <button type="button" class="secondary-button" id="position-editor-clear">${tr({ ja: "全消去", en: "Clear all" })}</button>
+        <button type="button" class="primary-button" id="position-editor-apply">${tr({ ja: "適用", en: "Apply" })}</button>
+        <button type="button" class="secondary-button" id="position-editor-cancel">${tr({ ja: "取消", en: "Cancel" })}</button>
+      </div>
       ${pieceBoxTemplate("gote")}
       <div class="board-stage position-editor-stage">
         <div id="position-editor-board" aria-label="${tr({ ja: "編集用の盤面", en: "Position editor board" })}"></div>
       </div>
       ${pieceBoxTemplate("sente")}
-      <div class="position-editor-actions" role="group" aria-label="${tr({ ja: "盤面編集の道具", en: "Position editing tools" })}">
-        <button type="button" class="secondary-button" id="position-editor-move" aria-pressed="true">${tr({ ja: "移動", en: "Move" })}</button>
-        <button type="button" class="secondary-button" id="position-editor-erase" aria-pressed="false">${tr({ ja: "消去", en: "Erase" })}</button>
-      </div>
       <label class="field position-editor-turn">
         <span>${tr({ ja: "手番", en: "Side to move" })}</span>
         <select id="position-editor-turn">
@@ -134,12 +142,6 @@ export function createPositionEditor(
           aria-describedby="position-editor-error"></textarea>
       </label>
       <small id="position-editor-error" class="field-error" role="alert"></small>
-      <div class="position-editor-actions">
-        <button type="button" class="secondary-button" id="position-editor-initial">${tr({ ja: "初期局面", en: "Initial position" })}</button>
-        <button type="button" class="secondary-button" id="position-editor-clear">${tr({ ja: "全消去", en: "Clear all" })}</button>
-        <button type="button" class="primary-button" id="position-editor-apply">${tr({ ja: "適用", en: "Apply" })}</button>
-        <button type="button" class="secondary-button" id="position-editor-cancel">${tr({ ja: "取消", en: "Cancel" })}</button>
-      </div>
     </div>`;
   const board = queryElement<HTMLElement>("#position-editor-board", container);
   const boardStage = queryElement<HTMLElement>(".position-editor-stage", container);

@@ -163,6 +163,10 @@ export function createBoardView(
     if (!matchesRenderedBoard()) return;
     const piece = api.state.pieces.get(key);
     if (piece === undefined) return;
+    if (api.state.activeColor === piece.color && api.state.turnColor === piece.color) {
+      clearDestinations();
+      return;
+    }
 
     const request = { key };
     const destinationClass = `destination-${piece.color}`;

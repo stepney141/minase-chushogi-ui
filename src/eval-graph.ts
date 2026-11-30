@@ -35,6 +35,7 @@ export const EVAL_TICK_COLOR = "#71695e";
 export interface EvalGraph {
   bindEvalGraphControls(): void;
   render(evals: readonly (string | undefined)[], kifu: KifuState): void;
+  resize(): void;
 }
 
 export function evalCardTemplate(): string {
@@ -77,6 +78,9 @@ export function createEvalGraph(
     },
     render(evals, kifu): void {
       renderEvalGraph(chart, canvas, selection, evals, kifu);
+    },
+    resize(): void {
+      chart.resize();
     },
   };
 }

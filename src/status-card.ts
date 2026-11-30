@@ -1,5 +1,5 @@
 import { queryElement } from "./dom";
-import { seatName, tr } from "./i18n";
+import { tr } from "./i18n";
 import type { Seat } from "./seat";
 import { describeClock } from "./clock";
 import { activityLabel, describeGame } from "./game-summary";
@@ -27,39 +27,6 @@ interface StatusElements {
   readonly terminationReason: HTMLElement;
   readonly copyButton: HTMLButtonElement;
   readonly copyStatus: HTMLElement;
-}
-
-export function statusCardTemplate(): string {
-  return `
-        <section class="card status-card" aria-labelledby="status-heading">
-          <div class="section-heading compact-heading">
-            <div>
-              <p class="section-kicker">${tr({ ja: "対局状態", en: "Game status" })}</p>
-              <h2 id="status-heading">${describeGame(undefined).heading}</h2>
-            </div>
-            <button id="copy-game" class="secondary-button" type="button">${tr({ ja: "コピー", en: "Copy" })}</button>
-          </div>
-          <div class="status-grid">
-            <dl id="black-seat" class="status-seat">
-              <dt>${seatName("black")}</dt>
-              <dd id="black-engine-name" class="seat-name">${tr({ ja: "未取得", en: "Unknown" })}</dd>
-              <dd id="black-activity" class="seat-activity"></dd>
-              <dd id="black-clock" class="clock numeric"></dd>
-            </dl>
-            <dl id="white-seat" class="status-seat">
-              <dt>${seatName("white")}</dt>
-              <dd id="white-engine-name" class="seat-name">${tr({ ja: "未取得", en: "Unknown" })}</dd>
-              <dd id="white-activity" class="seat-activity"></dd>
-              <dd id="white-clock" class="clock numeric"></dd>
-            </dl>
-            <dl id="game-termination" class="status-termination" hidden>
-              <div><dt>${tr({ ja: "結果", en: "Result" })}</dt><dd id="game-result"></dd></div>
-              <div><dt>${tr({ ja: "終局理由", en: "Reason" })}</dt><dd id="termination-reason"></dd></div>
-            </dl>
-          </div>
-          <p id="copy-status" class="inline-status" role="status"></p>
-        </section>
-  `;
 }
 
 export function createStatusCard(root: ParentNode): StatusCard {
