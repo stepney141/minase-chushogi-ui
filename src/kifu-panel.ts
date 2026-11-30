@@ -110,8 +110,8 @@ function renderKifu(
     const empty = document.createElement("p");
     empty.className = "empty-state";
     empty.textContent = tr({
-      ja: "対局開始前です。上部で対局設定を確認してください。",
-      en: "The game has not started. Check the game settings above.",
+      ja: "対局開始前です。対局設定を確認してから開始してください。",
+      en: "The game has not started. Check the game settings, then start a game.",
     });
     elements.list.append(empty);
   } else {
