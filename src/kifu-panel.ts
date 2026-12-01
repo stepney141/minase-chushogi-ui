@@ -13,6 +13,7 @@ import {
 export interface KifuPanel {
   bindKifuControls(): void;
   render(kifu: KifuState, moves: readonly string[], resetScroll?: boolean): void;
+  revealDisplayed(): void;
 }
 
 interface KifuElements {
@@ -59,15 +60,29 @@ export function createKifuPanel(
     live: queryElement<HTMLButtonElement>("#live-position", root),
   };
   let previousDisplayedPly: number | undefined;
+  let pendingReveal = false;
   return {
     bindKifuControls(): void {
       bindKifuControls(elements, getKifu, navigateTo);
     },
     render(kifu, moves, resetScroll = false): void {
       const displayedPly = getDisplayedPly(kifu);
-      const reveal = resetScroll || displayedPly !== previousDisplayedPly;
-      renderKifu(elements, kifu, moves, navigateTo, displayedPly, reveal);
+      const shouldReveal = resetScroll || displayedPly !== previousDisplayedPly;
+      renderKifu(elements, kifu, moves, navigateTo, displayedPly);
+      if (shouldReveal) {
+        if (elements.list.clientHeight === 0) {
+          pendingReveal = true;
+        } else {
+          revealKifuPly(elements.list, displayedPly);
+          pendingReveal = false;
+        }
+      }
       previousDisplayedPly = displayedPly;
+    },
+    revealDisplayed(): void {
+      if (!pendingReveal || previousDisplayedPly === undefined || elements.list.clientHeight === 0) return;
+      revealKifuPly(elements.list, previousDisplayedPly);
+      pendingReveal = false;
     },
   };
 }
@@ -97,7 +112,6 @@ function renderKifu(
   moves: readonly string[],
   navigateTo: (nextKifu: KifuState) => void,
   displayedPly: number,
-  reveal: boolean,
 ): void {
   const live = isViewingLivePosition(kifu);
   elements.moveCount.textContent = tr({
@@ -142,7 +156,6 @@ function renderKifu(
     }
   }
   elements.list.scrollTop = scrollTop;
-  if (reveal) revealKifuPly(elements.list, displayedPly);
   elements.first.disabled = displayedPly === 0;
   elements.previous.disabled = displayedPly === 0;
   elements.next.disabled = live;

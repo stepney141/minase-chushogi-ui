@@ -23,7 +23,10 @@ function setup() {
 }
 
 function simulateListLayout(list: HTMLDivElement): void {
-  Object.defineProperties(list, { clientTop: { value: 1 }, clientHeight: { value: 60 } });
+  Object.defineProperties(list, {
+    clientTop: { value: 1 },
+    clientHeight: { get: () => list.closest("[hidden]") === null ? 60 : 0 },
+  });
   vi.spyOn(list, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 200, 100, 62));
   vi.spyOn(HTMLButtonElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLButtonElement) {
     const index = Array.from(list.children).indexOf(this);
@@ -94,5 +97,55 @@ it("reveals the same ply after a kifu reset, but not after a move arrives while 
   expect(list.scrollTop).toBe(10);
   const replacement = viewKifuPly(sixPlyKifu(), 5);
   panel.render(replacement, MOVES, true);
+  expect(list.scrollTop).toBe(40);
+});
+
+it("reveals the latest ply once after a hidden update, even after a redraw of that ply", () => {
+  const { root, list, kifu, panel } = setup();
+  simulateListLayout(list);
+  panel.render(kifu, LOADED_MOVES);
+
+  root.hidden = true;
+  const advanced = sixPlyKifu();
+  panel.render(advanced, MOVES);
+  panel.render(advanced, MOVES);
+  panel.revealDisplayed();
+  expect(list.scrollTop).toBe(0);
+
+  root.hidden = false;
+  panel.revealDisplayed();
+  expect(list.scrollTop).toBe(60);
+  list.scrollTop = 10;
+  panel.revealDisplayed();
+  expect(list.scrollTop).toBe(10);
+});
+
+it("keeps the manual scroll position when a hidden update leaves the displayed ply unchanged", () => {
+  const { root, list, panel } = setup();
+  simulateListLayout(list);
+  const reviewing = viewKifuPly(sixPlyKifu(), 1);
+  panel.render(reviewing, MOVES);
+  list.scrollTop = 49;
+
+  root.hidden = true;
+  panel.render(appendKifuEntry(reviewing, "4a5a", GAME_BOARD), [...MOVES, "4a5a"]);
+  root.hidden = false;
+  panel.revealDisplayed();
+  expect(list.scrollTop).toBe(49);
+});
+
+it("reveals an unchanged ply after a reset while the list is hidden", () => {
+  const { root, list, panel } = setup();
+  simulateListLayout(list);
+  const reviewing = viewKifuPly(sixPlyKifu(), 5);
+  panel.render(reviewing, MOVES);
+  list.scrollTop = 10;
+
+  root.hidden = true;
+  panel.render(reviewing, MOVES, true);
+  expect(list.scrollTop).toBe(10);
+
+  root.hidden = false;
+  panel.revealDisplayed();
   expect(list.scrollTop).toBe(40);
 });

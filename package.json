@@ -24,6 +24,8 @@
     "./position-preview": "./src/position-preview.ts",
     "./board-panel": "./src/board-panel.ts",
     "./position-editor": "./src/position-editor.ts",
+    "./game-tabs": "./src/game-tabs.ts",
+    "./time-settings": "./src/time-settings.ts",
     "./kifu-panel": "./src/kifu-panel.ts",
     "./eval-graph": "./src/eval-graph.ts",
     "./search-info": "./src/search-info.ts",

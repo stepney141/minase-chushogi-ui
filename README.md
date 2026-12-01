@@ -1,7 +1,7 @@
 # minase-chushogi-ui
 
 `@stepney141/minase-chushogi-ui` は、開発用 GUI の `minase-gui` とブラウザ対局アプリの `minase-chushogi-wasm` が共有する中将棋の画面部品である。
-盤、棋譜、評価値グラフ、探索情報、対局の状態、接続ログ、開始局面の編集のほか、規則設定、確認ダイアログ、日英の文言、CSS、駒の画像を収める。
+盤、棋譜、評価値グラフ、探索情報、対局の状態、接続ログ、開始局面の編集のほか、対局情報のタブ、時間設定、規則設定、確認ダイアログ、日英の文言、CSS、駒の画像を収める。
 
 ## GitHub からの取り込み
 
@@ -51,6 +51,33 @@ import "@stepney141/minase-chushogi-ui/styles.css";
 `./analysis-panel` は、解析操作と結果の表示を担う。
 探索情報カードと組み合わせる場合は、`searchInfoTemplate(seats, { analysis: true })` で解析欄を配置し、`createAnalysisPanel(root, handlers)` で操作を配線する。
 
+## 対局情報のタブ
+
+`@stepney141/minase-chushogi-ui/game-tabs` の `gameTabsTemplate()` で「対局」「棋譜・解析」「ログ」の3タブを配置する。
+対局設定は `#settings-slot`、探索情報は `#search-slot`、接続ログは `#log-slot` に入れる。
+`createGameTabs(root, onShowKifu)` で操作を配線し、アプリからタブを指定する場合は `select(id)` を呼ぶ。
+対局開始時に `selectPlayTab()` を呼ぶと、最後に選んだ「棋譜・解析」または「ログ」が表示され、どちらも未選択なら「棋譜・解析」が表示される。
+
+「棋譜・解析」を表示した直後に呼ばれる `onShowKifu` では、`EvalGraph.resize()` と `KifuPanel.revealDisplayed()` を呼ぶ。
+`revealDisplayed()` は、非表示中に表示手数が変わるかスクロールのリセットが指定されたときに、表示中の手が見える位置までスクロールする。
+表示手数が同じでリセットの指定もないときは、手動で調整したスクロール位置を保つ。
+
+`.game-tabs` では、コンテナクエリでタブの内幅に応じて探索情報と接続ログの列数を切り替える。
+2席の表示は内幅が 540 px 未満なら1列、540 px 以上なら2列になり、`.single-seat` の1席表示は常に1列になる。
+
+## 時間設定
+
+`@stepney141/minase-chushogi-ui/time-settings` の `quickTimeTemplate(label)` を基本操作欄に、`timeSettingsTemplate(engineSeats, movetimeLabel)` を詳細設定ダイアログに置く。
+`engineSeats` にはエンジンを割り当てる1席または2席を指定し、`movetimeLabel` は座席ごとの固定思考時間欄のラベルを返す。
+両方のテンプレートを含む `root` を `createTimeSettings(root, engineSeats, { onChange })` に渡すと、簡易切替と詳細入力が同期する。
+`onChange` で `formatSummary()` を呼べば、時間設定の変更を1行の要約に反映できる。
+
+`read()` は現在の時間設定を `TimeControl` で返す。
+持ち時間制で分、秒、秒読みのいずれかが空欄または非負整数の条件を満たさないときは、対応する `mainTimeMs` または `byoyomiMs` に `NaN` を返す。
+`initialize(timeControl, true)` に固定思考時間の初期値を渡すと、選択中の時間方式と編集済みの固定思考時間を保持する。
+`setLocked(locked)` で時間に関する操作を一括で無効化または有効化できる。
+座席構成の変更などで入力欄を作り直すときは、`readClockDraft()` と `restoreClockDraft(draft)` で分、秒、秒読みの入力を空欄も含めて文字列のまま引き継げる。
+
 ## 規則設定と確認ダイアログ
 
 `@stepney141/minase-chushogi-ui/rule-settings-view` の `ruleSettingsTemplate()` を詳細設定へ配置し、`createRuleSettings(root, changed)` で操作を配線する。
@@ -64,7 +91,6 @@ import "@stepney141/minase-chushogi-ui/styles.css";
 対局が終了・中止・異常停止へ遷移したときは、アプリから `close()` を呼ぶ。
 
 詳細設定ダイアログには `.modal`、操作列には `.modal-actions`、タブ列やセグメント切替には `.tab-list` や `.segment-control`、小型の状態表示には `.pill` を使える。
-評価値グラフをタブ内に置く場合は、そのタブを表示した直後に `EvalGraph.resize()` を呼ぶ。
 
 ## TypeScript とインストールの条件
 

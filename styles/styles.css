@@ -143,9 +143,65 @@ summary:focus-visible {
   margin-bottom: 14px;
 }
 
+#settings-heading,
+.settings-dialog-header h2 {
+  margin: 0;
+  font-size: 19px;
+  text-wrap: balance;
+}
+
+#settings-heading {
+  margin-bottom: 12px;
+}
+
 .settings-form {
   display: grid;
-  gap: 14px;
+  gap: 10px;
+}
+
+.quick-settings {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.settings-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+}
+
+#settings-summary {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#settings-summary.error {
+  color: var(--error);
+  font-weight: 650;
+}
+
+#open-settings {
+  flex: none;
+}
+
+#settings-status {
+  text-align: start;
+}
+
+#settings-status:empty,
+.settings-dialog .field-error:empty {
+  display: none;
 }
 
 .start-position-field {
@@ -470,15 +526,20 @@ summary:focus-visible {
   padding: 0;
 }
 
+.movetime-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 8px 14px;
+}
+
+.movetime-fields:not(:has(.movetime-field:not([hidden]))) {
+  display: none;
+}
+
 #clock-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-}
-
-.movetime-field[hidden],
-#clock-fields[hidden] {
-  display: none;
 }
 
 .game-actions {
@@ -557,6 +618,45 @@ summary:focus-visible {
   margin-top: 0;
 }
 
+.settings-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-dialog > fieldset {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+
+.settings-dialog > fieldset > legend {
+  margin: 0;
+  padding: 0 5px;
+  font-size: 14px;
+}
+
+.settings-dialog .seat-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 8px;
+}
+
+.settings-dialog .ponder-setting {
+  grid-column: 1 / -1;
+  min-height: auto;
+}
+
+.settings-dialog .seat-block > .ponder-setting {
+  margin-top: 8px;
+}
+
+.settings-dialog .movetime-field {
+  max-width: 20rem;
+}
+
 .confirm-dialog {
   width: min(460px, calc(100% - 24px));
 }
@@ -612,6 +712,55 @@ summary:focus-visible {
   border-color: var(--selected-border);
   background: var(--selected);
   color: var(--selected-text);
+}
+
+.input-segments label {
+  position: relative;
+  min-width: 0;
+}
+
+.settings-form :is(.input-segments label, [data-quick-time]),
+.time-settings .input-segments label {
+  flex: 1;
+}
+
+.field .input-segments input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.input-segments label span {
+  display: block;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: #4a443c;
+  font-weight: 600;
+  text-align: center;
+}
+
+.input-segments input:checked + span {
+  border-color: var(--selected-border);
+  background: var(--selected);
+  color: var(--selected-text);
+  font-weight: 650;
+}
+
+.input-segments input:focus-visible + span {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 1px;
+}
+
+.input-segments input:disabled {
+  cursor: default;
+}
+
+.input-segments input:disabled + span {
+  opacity: 0.65;
 }
 
 .rule-preset[aria-pressed="true"] {
@@ -820,6 +969,54 @@ summary:focus-visible {
   padding: 18px;
 }
 
+.game-tabs {
+  container-type: inline-size;
+}
+
+.game-tabs > .tab-list > [role="tab"] {
+  flex: 1 1 auto;
+}
+
+.game-tabs > [role="tabpanel"] {
+  min-width: 0;
+  margin-top: 12px;
+}
+
+.game-tabs :is(.settings-panel, .card, .log-panel) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.game-tabs .search-card,
+.game-tabs .eval-card {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.game-tabs .kifu-list {
+  max-height: 180px;
+}
+
+.game-tabs .eval-graph {
+  height: 200px;
+}
+
+.game-tabs .analysis-pv-list {
+  max-height: 12rem;
+}
+
+.game-tabs .log-panel summary {
+  min-height: 0;
+  padding: 0 0 8px;
+}
+
+.game-tabs .log-columns {
+  padding: 10px 0 0;
+}
+
 .search-grid {
   display: grid;
   margin: 0;
@@ -918,6 +1115,13 @@ summary:focus-visible {
 .search-columns.single-seat,
 .log-columns.single-seat {
   grid-template-columns: minmax(0, 1fr);
+}
+
+@container (width < 540px) {
+  .game-tabs .search-columns,
+  .game-tabs .log-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .search-columns > section {
@@ -1287,6 +1491,10 @@ summary:focus-visible {
   padding: 16px 20px 20px;
 }
 
+.log-columns > section {
+  min-width: 0;
+}
+
 .log-columns h2 {
   margin-bottom: 8px;
   font-size: 12px;
@@ -1310,6 +1518,7 @@ summary:focus-visible {
   display: block;
   font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .log-lines code.sent {
@@ -1380,6 +1589,10 @@ summary:focus-visible {
     padding: 14px;
   }
 
+  .game-tabs .kifu-list {
+    max-height: 140px;
+  }
+
   .eval-card .compact-heading {
     align-items: flex-start;
   }
@@ -1404,8 +1617,7 @@ summary:focus-visible {
 }
 
 @media (max-width: 559px) {
-  .search-columns,
-  .log-columns {
+  :is(.search-columns, .log-columns):not(.game-tabs *) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
