@@ -20,11 +20,15 @@ vi.mock("shogiground", async (importOriginal) => {
 const EMPTY = "12/12/12/12/12/12/12/12/12/12/12/12";
 const BOARD = "11k/12/12/12/12/12/12/12/12/12/12/K10G";
 const BASE = `${BOARD} w 5f 41 2a`;
-const COMMAND = `position sfen ${BASE} moves 1a2a`;
+const COMMAND = `position sfen ${BASE} moves 1a2a=`;
 const OTHER_COMMAND = `position sfen ${BASE} moves 1a1b`;
 const PREVIEW_BOARD = "10k1/12/12/12/12/12/12/12/12/12/12/K10G";
 const PREVIEW = `${PREVIEW_BOARD} b - 42`;
-const PREVIEW_RESPONSE = { sfen: `${PREVIEW_BOARD} b - 0042 -`, boards: [`${PREVIEW_BOARD} b`] };
+const PREVIEW_RESPONSE: PositionPreview = {
+  sfen: `${PREVIEW_BOARD} b - 0042 -`,
+  boards: [`${PREVIEW_BOARD} b`],
+  canonicalMoves: ["1a2a"],
+};
 const OTHER_PREVIEW_BOARD = "12/11k/12/12/12/12/12/12/12/12/12/K10G";
 const RULES = "L1,L2,P0,P3,R1,E1,E3";
 const instances: Api[] = [];
@@ -34,7 +38,7 @@ function setup(options: Partial<PositionEditorOptions> = {}, root = document.cre
   const finish = vi.fn();
   document.body.append(root);
   const editor = createPositionEditor(root, {
-    initial: { startPosition: { baseSfen: BASE, moves: [] }, boardSfen: BASE, boards: [] },
+    initial: { startPosition: { baseSfen: BASE, moves: [] }, boardSfen: BASE, boards: [], canonicalMoves: [] },
     orientation: "black",
     rules: RULES,
     preview,
@@ -162,20 +166,24 @@ it("changes only the turn, clears only the board, and resets every field to the 
   expect(apply.disabled).toBe(false);
 });
 
-it("displays a pasted standalone SFEN and its turn without a preview request", () => {
-  const { api, source, turn, preview, apply } = setup();
+it("applies a pasted standalone SFEN with no canonical moves or preview request", () => {
+  const { api, source, turn, preview, apply, finish } = setup();
   input(source, PREVIEW);
   expect(api.getBoardSfen()).toBe(PREVIEW_BOARD);
   expect(turn.value).toBe("b");
   expect(preview).not.toHaveBeenCalled();
   expect(apply.disabled).toBe(false);
+  apply.click();
+  expect(finish).toHaveBeenCalledExactlyOnceWith({
+    startPosition: { baseSfen: PREVIEW, moves: [] }, boardSfen: PREVIEW, boards: [], canonicalMoves: [],
+  });
 });
 
 it("uses the selected rules for a move sequence, displays its preview, and applies the sequence intact", async () => {
   const { root, api, source, turn, preview, apply, finish } = setup();
   const request = pending(preview);
   input(source, COMMAND);
-  expect(preview).toHaveBeenCalledExactlyOnceWith(BASE, ["1a2a"], RULES);
+  expect(preview).toHaveBeenCalledExactlyOnceWith(BASE, ["1a2a="], RULES);
   expect(apply.disabled).toBe(true);
   expect(api.getBoardSfen()).toBe(BOARD);
   expect(turn.value).toBe("w");
@@ -187,10 +195,30 @@ it("uses the selected rules for a move sequence, displays its preview, and appli
   expect(apply.disabled).toBe(false);
   apply.click();
   expect(finish).toHaveBeenCalledExactlyOnceWith({
-    startPosition: { baseSfen: BASE, moves: ["1a2a"] }, boardSfen: PREVIEW, boards: [`${PREVIEW_BOARD} b`],
+    startPosition: { baseSfen: BASE, moves: ["1a2a="] },
+    boardSfen: PREVIEW,
+    boards: [`${PREVIEW_BOARD} b`],
+    canonicalMoves: ["1a2a"],
   });
   expect(api.state.dom.destroyed).toBe(true);
   expect(root.childElementCount).toBe(0);
+});
+
+it.each([
+  [{ ...PREVIEW_RESPONSE, canonicalMoves: [] }, "入力着手と正規化済み着手の数が一致しません。"],
+  [{ ...PREVIEW_RESPONSE, canonicalMoves: ["1a2a", "2a3a"] }, "入力着手と正規化済み着手の数が一致しません。"],
+  [{ ...PREVIEW_RESPONSE, boards: [] }, "読み込んだ着手と盤面の数が一致しません。"],
+] as const)("keeps the old board and blocks apply when a preview has a mismatched array", async (response, message) => {
+  const { api, source, turn, preview, error, apply, finish } = setup();
+  preview.mockResolvedValueOnce(response);
+  input(source, COMMAND);
+  await Promise.resolve();
+  expect(error.textContent).toBe(message);
+  expect(api.getBoardSfen()).toBe(BOARD);
+  expect(turn.value).toBe("w");
+  expect(apply.disabled).toBe(true);
+  apply.click();
+  expect(finish).not.toHaveBeenCalled();
 });
 
 it("shows a failed preview above the old draft's missing kings without changing the draft", async () => {
@@ -249,7 +277,11 @@ it.each(["success", "failure"])("uses only the latest request when the older pre
   input(source, COMMAND);
   input(source, OTHER_COMMAND);
   expect(preview).toHaveBeenLastCalledWith(BASE, ["1a1b"], RULES);
-  newer.resolve({ sfen: `${OTHER_PREVIEW_BOARD} b - 42`, boards: [`${OTHER_PREVIEW_BOARD} b`] });
+  newer.resolve({
+    sfen: `${OTHER_PREVIEW_BOARD} b - 42`,
+    boards: [`${OTHER_PREVIEW_BOARD} b`],
+    canonicalMoves: ["1a1b"],
+  });
   await Promise.resolve();
   expect(api.getBoardSfen()).toBe(OTHER_PREVIEW_BOARD);
   if (outcome === "success") older.resolve(PREVIEW_RESPONSE);
@@ -298,7 +330,7 @@ it("replaces a move sequence with the edited preview SFEN and keeps its non-boar
   expect(turn.value).toBe("b");
   apply.click();
   expect(finish).toHaveBeenCalledExactlyOnceWith({
-    startPosition: { baseSfen: edited, moves: [] }, boardSfen: edited, boards: [],
+    startPosition: { baseSfen: edited, moves: [] }, boardSfen: edited, boards: [], canonicalMoves: [],
   });
 });
 

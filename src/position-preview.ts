@@ -1,7 +1,8 @@
-/** The start position preview: the extended SFEN after the moves, and the board field after each move. */
+/** The extended SFEN after the moves, the board at each ply, and the canonical move sequence. */
 export interface PositionPreview {
   readonly sfen: string;
   readonly boards: readonly string[];
+  readonly canonicalMoves: readonly string[];
 }
 
 /**

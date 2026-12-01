@@ -16,5 +16,7 @@ it.each([
   document.body.innerHTML = searchInfoTemplate(["black"]);
   createSearchInfo(document.body, ["black"]).render(createSearchInfoBySeat());
 
+  expect(document.querySelector(".analysis-controls")).toBeNull();
+  expect(document.querySelector(".search-columns")?.classList.contains("single-seat")).toBe(true);
   expect(Array.from(document.querySelectorAll("#black-search dt"), (term) => term.textContent)).toEqual(labels);
 });

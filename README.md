@@ -45,6 +45,11 @@ import "@stepney141/minase-chushogi-ui/styles.css";
 開始局面を編集する場合は、パネルの `editPosition` または `@stepney141/minase-chushogi-ui/position-editor` の `createPositionEditor` に渡すオプションの `preview` に、`PositionPreviewQuery` を指定する。
 この型は `@stepney141/minase-chushogi-ui/position-preview` から読み込める。
 関数は起点の SFEN、USI の着手列、規則の指定文字列を受け取り、着手を適用した後の局面の SFEN（`sfen`）と着手ごとの盤面の列（`boards`）を `Promise<PositionPreview>` で返す。
+`PositionPreview.canonicalMoves` には、実戦手と解析候補の照合に使う正規化済み着手を入力順に格納する。
+
+`./analysis` は、棋譜から解析対象を求め、探索結果をまとめて実戦手の順位を判定する関数を提供する。
+`./analysis-panel` は、解析操作と結果の表示を担う。
+探索情報カードと組み合わせる場合は、`searchInfoTemplate(seats, { analysis: true })` で解析欄を配置し、`createAnalysisPanel(root, handlers)` で操作を配線する。
 
 ## 規則設定と確認ダイアログ
 

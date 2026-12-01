@@ -21,6 +21,7 @@ export interface PositionDraft {
   readonly startPosition: StartPosition;
   readonly boardSfen: string;
   readonly boards: readonly string[];
+  readonly canonicalMoves: readonly string[];
 }
 
 export interface PositionEditorOptions {
@@ -244,7 +245,7 @@ export function createPositionEditor(
 
   function setPositionOnly(sfen: string): void {
     revision += 1;
-    setDraft({ startPosition: { baseSfen: sfen, moves: [] }, boardSfen: sfen, boards: [] });
+    setDraft({ startPosition: { baseSfen: sfen, moves: [] }, boardSfen: sfen, boards: [], canonicalMoves: [] });
     source.value = sfen;
   }
 
@@ -279,7 +280,7 @@ export function createPositionEditor(
     }
     if (startPosition.moves.length === 0) {
       showBoard(startPosition.baseSfen);
-      setDraft({ startPosition, boardSfen: startPosition.baseSfen, boards: [] });
+      setDraft({ startPosition, boardSfen: startPosition.baseSfen, boards: [], canonicalMoves: [] });
       return;
     }
     if (rules === "") {
@@ -293,8 +294,20 @@ export function createPositionEditor(
     renderStatus();
     let next: PositionDraft;
     try {
-      const { sfen, boards } = await preview(startPosition.baseSfen, startPosition.moves, rules);
-      next = { startPosition, boardSfen: normalizeExtendedSfen(sfen), boards };
+      const { sfen, boards, canonicalMoves } = await preview(startPosition.baseSfen, startPosition.moves, rules);
+      if (!Array.isArray(canonicalMoves) || canonicalMoves.length !== startPosition.moves.length) {
+        throw new Error(tr({
+          ja: "入力着手と正規化済み着手の数が一致しません。",
+          en: "The numbers of input moves and canonical moves do not match.",
+        }));
+      }
+      if (!Array.isArray(boards) || boards.length !== startPosition.moves.length) {
+        throw new Error(tr({
+          ja: "読み込んだ着手と盤面の数が一致しません。",
+          en: "The numbers of loaded moves and board positions do not match.",
+        }));
+      }
+      next = { startPosition, boardSfen: normalizeExtendedSfen(sfen), boards, canonicalMoves };
     } catch (cause: unknown) {
       if (isCurrent(request)) {
         inputError = cause instanceof Error ? cause.message : String(cause);

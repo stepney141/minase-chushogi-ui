@@ -86,7 +86,7 @@ it("keeps the editor toolbar above adjoining piece boxes and hides the seat bars
   const seats = document.querySelectorAll<HTMLElement>("#white-seat, #black-seat");
   const finish = vi.fn();
   panel.editPosition({
-    initial: { startPosition: { baseSfen: INITIAL_SFEN, moves: [] }, boardSfen: INITIAL_SFEN, boards: [] },
+    initial: { startPosition: { baseSfen: INITIAL_SFEN, moves: [] }, boardSfen: INITIAL_SFEN, boards: [], canonicalMoves: [] },
     rules: "L0,P0,R1,E0",
     preview: vi.fn(),
     finish,
@@ -129,7 +129,7 @@ it("does not query game destinations when moving a piece on the start-position e
   document.body.innerHTML = boardPanelTemplate();
   const panel = createBoardPanel(document.body, initialSfen, "black", queryDestinations);
   panel.editPosition({
-    initial: { startPosition: { baseSfen: initialSfen, moves: [] }, boardSfen: initialSfen, boards: [] },
+    initial: { startPosition: { baseSfen: initialSfen, moves: [] }, boardSfen: initialSfen, boards: [], canonicalMoves: [] },
     rules: "L1,L2,P0,P3,R1,E1,E3",
     preview: vi.fn(),
     finish: vi.fn(),

@@ -27,6 +27,8 @@
     "./kifu-panel": "./src/kifu-panel.ts",
     "./eval-graph": "./src/eval-graph.ts",
     "./search-info": "./src/search-info.ts",
+    "./analysis": "./src/analysis.ts",
+    "./analysis-panel": "./src/analysis-panel.ts",
     "./status-card": "./src/status-card.ts",
     "./game-summary": "./src/game-summary.ts",
     "./connection-log": "./src/connection-log.ts",

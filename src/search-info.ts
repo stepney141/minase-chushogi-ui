@@ -1,4 +1,5 @@
-import { formatOptionalNumber, queryElement } from "./dom";
+import { analysisPanelTemplate, createSearchMetrics } from "./analysis-panel";
+import { queryElement } from "./dom";
 import { seatName, tr } from "./i18n";
 import type { Seat } from "./seat";
 import type { RecordedSearchView } from "./kifu";
@@ -6,17 +7,23 @@ import type { SearchDisplay, SearchInfoBySeat } from "./search-display";
 
 export interface SearchInfoView {
   render(searchInfo: SearchInfoBySeat, recorded?: RecordedSearchView): void;
+  setLiveAnalysisActive(active: boolean): void;
 }
 
-export function searchInfoTemplate(seats: readonly Seat[]): string {
+interface SearchInfoOptions {
+  readonly analysis?: boolean;
+  readonly seatSelector?: boolean;
+}
+
+export function searchInfoTemplate(seats: readonly Seat[], options?: SearchInfoOptions): string {
   return `
-        <section class="card" aria-labelledby="search-heading">
+        <section class="card${options?.analysis ? " search-card" : ""}" aria-labelledby="search-heading">
           <div class="section-heading compact-heading">
             <div>
               <p id="search-kicker" class="section-kicker">${tr({ ja: "最新値", en: "Latest values" })}</p>
               <h2 id="search-heading">${tr({ ja: "探索情報", en: "Search information" })}</h2>
             </div>
-          </div>
+          </div>${options?.analysis ? analysisPanelTemplate({ seatSelector: options.seatSelector }) : ""}
           <div class="search-columns${seats.length === 1 ? " single-seat" : ""}">
             ${seats.map((seat) => searchSeatTemplate(seat)).join("")}
           </div>
@@ -40,14 +47,20 @@ function searchSeatTemplate(seat: Seat): string {
 export function createSearchInfo(
   root: ParentNode,
   seats: readonly Seat[],
+  options?: SearchInfoOptions,
 ): SearchInfoView {
-  const kicker = queryElement("#search-kicker", root);
+  const kicker = queryElement<HTMLElement>("#search-kicker", root);
   const columns = seats.map((seat) => ({
     seat,
     container: queryElement<HTMLDivElement>(`#${seat}-search`, root),
     source: queryElement<HTMLElement>(`#${seat}-search-source`, root),
   }));
   return {
+    setLiveAnalysisActive(active): void {
+      const selector = options?.analysis ? ".search-card .search-columns" : ".search-columns";
+      queryElement<HTMLElement>(selector, root).hidden = active;
+      kicker.hidden = active;
+    },
     render(searchInfo, recorded): void {
       kicker.textContent = recorded === undefined
         ? tr({ ja: "最新値", en: "Latest values" })
@@ -67,24 +80,7 @@ function renderSeatSearch(
   container: HTMLDivElement,
   info: SearchDisplay,
 ): void {
-  const values: readonly [string, string][] = [
-    [tr({ ja: "深さ", en: "Depth" }), formatOptionalNumber(info.depth)],
-    [tr({ ja: "評価値", en: "Score" }), info.score ?? "—"],
-    [tr({ ja: "局面数", en: "Nodes" }), formatOptionalNumber(info.nodes)],
-    [tr({ ja: "速度", en: "NPS" }), formatOptionalNumber(info.nps)],
-  ];
-  const list = document.createElement("dl");
-  list.className = "search-grid";
-  for (const [label, value] of values) {
-    const row = document.createElement("div");
-    const term = document.createElement("dt");
-    term.textContent = label;
-    const description = document.createElement("dd");
-    description.className = "numeric";
-    description.textContent = value;
-    row.append(term, description);
-    list.append(row);
-  }
+  const list = createSearchMetrics(info);
   if (info.variations.length <= 1) {
     const pv = document.createElement("p");
     pv.className = "pv-line";
