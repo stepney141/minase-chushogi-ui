@@ -81,6 +81,7 @@ export function createEvalGraph(
     },
     resize(): void {
       chart.resize();
+      chart.update("none");
     },
   };
 }

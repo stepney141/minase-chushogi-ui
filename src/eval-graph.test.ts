@@ -15,6 +15,10 @@ vi.mock("chart.js/auto", () => ({
     resize(): void {
       this.canvas.width = this.canvas.parentElement!.clientWidth;
     }
+
+    update(mode?: string): void {
+      this.canvas.dataset.updatedMode = mode ?? "";
+    }
   },
 }));
 
@@ -84,4 +88,5 @@ it("resizes a chart that was created while its panel was hidden", () => {
   view.resize();
 
   expect(canvas.width).toBe(420);
+  expect(canvas.dataset.updatedMode).toBe("none");
 });
