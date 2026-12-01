@@ -115,6 +115,31 @@ it("reports toggle requests and renders the enabled, pressed and visible states"
   expect(handlers.onMultiPvChange).not.toHaveBeenCalled();
 });
 
+it("hides the analysis controls while keeping the notice visible when controlsHidden is true", async () => {
+  const { render, toggle, multiPv, notice } = await setup("ja", true);
+  const multiPvField = queryElement<HTMLElement>(".analysis-multipv-field");
+  const seatField = queryElement<HTMLElement>(".analysis-seat-field");
+  const seat = queryElement<HTMLSelectElement>("#analysis-seat");
+  expect([toggle.hidden, multiPvField.hidden, seatField.hidden]).toEqual([false, false, false]);
+
+  render({
+    active: false,
+    enabled: false,
+    controlsHidden: true,
+    disabledReason: "局面解析は対局終了後に利用できます。",
+  });
+  expect([toggle.hidden, multiPvField.hidden, seatField.hidden]).toEqual([true, true, true]);
+  expect([toggle.disabled, multiPv.disabled, seat.disabled]).toEqual([true, true, true]);
+  expect(notice.textContent).toBe("局面解析は対局終了後に利用できます。");
+
+  expect(() => render({ active: false, enabled: true, controlsHidden: true })).toThrow();
+  expect(() => render({ active: true, enabled: false, controlsHidden: true })).toThrow();
+
+  render({ active: false, enabled: true, controlsHidden: false });
+  expect([toggle.hidden, multiPvField.hidden, seatField.hidden]).toEqual([false, false, false]);
+  expect(notice.textContent).toBe("");
+});
+
 it.each([
   ["ja", "MultiPV は 1〜8 の整数で指定してください。"],
   ["en", "Enter an integer from 1 to 8 for MultiPV."],

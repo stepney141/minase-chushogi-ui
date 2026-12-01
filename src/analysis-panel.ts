@@ -26,6 +26,7 @@ export type AnalysisRunState =
 export interface AnalysisPanelState {
   readonly active: boolean;
   readonly enabled: boolean;
+  readonly controlsHidden?: boolean;
   readonly disabledReason?: string;
   readonly multiPv: number;
   readonly multiPvMax: number;
@@ -83,9 +84,11 @@ function multiPvLimit(max: number): string {
 
 export function createAnalysisPanel(root: ParentNode, handlers: AnalysisPanelHandlers): AnalysisPanelView {
   const toggle = queryElement<HTMLButtonElement>("#analysis-toggle", root);
+  const multiPvField = queryElement<HTMLElement>(".analysis-multipv-field", root);
   const multiPv = queryElement<HTMLInputElement>("#analysis-multipv", root);
   const limit = queryElement("#analysis-multipv-limit", root);
   const inputError = queryElement("#analysis-multipv-error", root);
+  const seatField = root.querySelector<HTMLElement>(".analysis-seat-field");
   const seat = root.querySelector<HTMLSelectElement>("#analysis-seat");
   const notice = queryElement("#analysis-notice", root);
   const body = queryElement<HTMLElement>("#analysis-body", root);
@@ -148,13 +151,33 @@ export function createAnalysisPanel(root: ParentNode, handlers: AnalysisPanelHan
   });
 
   return {
-    render({ active, enabled, disabledReason, multiPv: value, multiPvMax, seatOptions, selectedSeat, target, run }): void {
+    render({
+      active,
+      enabled,
+      controlsHidden,
+      disabledReason,
+      multiPv: value,
+      multiPvMax,
+      seatOptions,
+      selectedSeat,
+      target,
+      run,
+    }): void {
       if (!Number.isSafeInteger(multiPvMax) || multiPvMax < 1 || multiPvMax > MAX_ANALYSIS_MULTIPV) {
         throw new RangeError(tr({
           ja: `MultiPV の上限は 1〜${MAX_ANALYSIS_MULTIPV} の整数で指定してください。`,
           en: `The MultiPV maximum must be an integer from 1 to ${MAX_ANALYSIS_MULTIPV}.`,
         }));
       }
+      const hideControls = controlsHidden === true;
+      if (hideControls && (active || enabled)) {
+        throw new Error(tr({
+          ja: "局面解析が有効または実行中のまま操作欄を隠すことはできません。",
+          en: "Analysis controls cannot be hidden while analysis is enabled or active.",
+        }));
+      }
+      toggle.hidden = multiPvField.hidden = hideControls;
+      if (seatField !== null) seatField.hidden = hideControls;
       toggle.disabled = multiPv.disabled = !enabled;
       toggle.setAttribute("aria-pressed", String(active));
       multiPv.max = String(multiPvMax);
