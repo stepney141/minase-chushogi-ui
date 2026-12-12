@@ -1,7 +1,7 @@
 import { boardToSfen, sfenToBoard } from "shogiground/sfen";
 
 import { INITIAL_BOARD_SFEN, chuRoleFromForsyth, chuRoleToForsyth, usiMoveToSquares } from "./board";
-import { tr } from "./i18n";
+import { seatName, tr } from "./i18n";
 import type { Seat } from "./seat";
 
 export interface StartPosition {
@@ -137,12 +137,61 @@ export function formatStartPosition({ baseSfen, moves }: StartPosition): string 
   return moves.length === 0 ? baseSfen : `${formatPositionBase(baseSfen)} moves ${moves.join(" ")}`;
 }
 
+/** Counts kings and crown princes in the SFEN board field. */
+export function royalCounts(sfen: string): Readonly<Record<Seat, number>> {
+  const separator = sfen.indexOf(" ");
+  const end = separator === -1 ? sfen.length : separator;
+  const counts = { black: 0, white: 0 };
+  for (let i = 0; i < end; i++) {
+    const piece = sfen[i];
+    if (piece === "+") {
+      const promoted = sfen[++i];
+      if (promoted === "E") counts.black++;
+      if (promoted === "e") counts.white++;
+    } else if (piece === "K") {
+      counts.black++;
+    } else if (piece === "k") {
+      counts.white++;
+    }
+  }
+  return counts;
+}
+
 export function missingRoyalSeats(sfen: string): readonly Seat[] {
-  const board = sfen.slice(0, sfen.indexOf(" "));
+  const { black, white } = royalCounts(sfen);
   const missing: Seat[] = [];
-  if (!/K|\+E/.test(board)) missing.push("black");
-  if (!/k|\+e/.test(board)) missing.push("white");
+  if (black === 0) missing.push("black");
+  if (white === 0) missing.push("white");
   return missing;
+}
+
+/**
+ * Requires one or two royals on the side opposite the SFEN side to move.
+ * @throws {Error} If the second SFEN field is not "b" or "w".
+ */
+export function mateDefenderRoyalError(sfen: string): string | undefined {
+  const turn = sfen.split(/ +/, 2)[1];
+  if (turn !== "b" && turn !== "w") {
+    throw new Error(tr({
+      ja: "SFENの第2欄は b または w を指定してください。",
+      en: "Field 2 of SFEN must be b or w.",
+    }));
+  }
+  const defender: Seat = turn === "b" ? "white" : "black";
+  const count = royalCounts(sfen)[defender];
+  if (count === 1 || count === 2) return undefined;
+
+  const seat = seatName(defender);
+  if (count === 0) {
+    return tr({
+      ja: `受け方（${seat}）の王駒がありません。手番または盤面を確認してください。攻め方の王駒は不要です。`,
+      en: `${seat} (the defending side) has no royal pieces. Check the side to move or the board. The attacking side does not need a royal piece.`,
+    });
+  }
+  return tr({
+    ja: `受け方（${seat}）の王駒を1枚または2枚にしてください（現在${count}枚）。`,
+    en: `${seat} (the defending side) must have 1 or 2 royal pieces (currently ${count}).`,
+  });
 }
 
 export function replaceSfenBoard(sfen: string, board: string): string {

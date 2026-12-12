@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { boardToSfen, sfenToBoard } from "shogiground/sfen";
 
 import { INITIAL_BOARD_SFEN, chuRoleFromForsyth, chuRoleToForsyth } from "./board";
@@ -6,11 +6,13 @@ import {
   INITIAL_START_POSITION,
   formatStartPosition,
   isInitialStartPosition,
+  mateDefenderRoyalError,
   missingRoyalSeats,
   normalizeExtendedSfen,
   parseStartPosition,
   replaceSfenBoard,
   replaceSfenTurn,
+  royalCounts,
 } from "./start-position";
 
 const BOARD = "11k/12/12/12/12/12/12/12/12/12/12/K10G";
@@ -92,6 +94,61 @@ describe("reading a start position", () => {
     expect(new Set([...pieces.values()].map(({ role }) => role)).size).toBe(39);
     expect(boardToSfen(pieces, dimensions, chuRoleToForsyth)).toBe(board);
     expect(parseStartPosition(`${board} w - 41`)).toEqual({ baseSfen: `${board} w - 41`, moves: [] });
+  });
+});
+
+describe("royals in a mate diagram", () => {
+  it("counts only kings and crown princes in the board field", () => {
+    const board = "k+e+ee8/12/12/12/12/12/12/12/12/12/12/K+EE+I8";
+    expect(royalCounts(`${board} w - 41 1k,2e`)).toEqual({ black: 2, white: 3 });
+  });
+
+  it("scans an isolated board field without treating promoted king tokens as kings", () => {
+    const board = "11+k/12/12/12/12/12/12/12/12/12/12/9+K+EK";
+    expect(royalCounts(board)).toEqual({ black: 2, white: 0 });
+  });
+
+  const ranks = [
+    { rank: "e11", reason: /王駒がありません/ },
+    { rank: "k11", reason: undefined },
+    { rank: "k+e10", reason: undefined },
+    { rank: "kk+e9", reason: /王駒を1枚または2枚.*3枚/ },
+  ];
+  it.each(ranks.flatMap((sente, black) => ranks.map((gote, white) => ({ sente, black, gote, white }))))(
+    "checks the defender for both turns with $black Black and $white White royals",
+    ({ sente, gote }) => {
+      const board = `${gote.rank}/12/12/12/12/12/12/12/12/12/12/${sente.rank.toUpperCase()}`;
+      for (const [turn, seat, reason] of [["b", "後手", gote.reason], ["w", "先手", sente.reason]] as const) {
+        const error = mateDefenderRoyalError(`${board} ${turn}`);
+        if (reason === undefined) {
+          expect(error).toBeUndefined();
+        } else {
+          expect(error).toContain(seat);
+          expect(error).toMatch(reason);
+        }
+      }
+    },
+  );
+
+  it.each([BOARD, `${BOARD} x - 41`])("rejects a missing or invalid turn in %s", (sfen) => {
+    expect(() => mateDefenderRoyalError(sfen)).toThrow(/第2欄.*b または w/);
+  });
+
+  it.each([
+    ["ja", /後手.*王駒がありません/, /手番または盤面/, /攻め方の王駒は不要/, /後手.*1枚または2枚.*現在4枚/],
+    ["en", /White.*no royal pieces/, /side to move or the board/, /attacking side does not need/, /White.*1 or 2.*currently 4/],
+  ] as const)("localizes defender errors in %s", async (language, absent, guidance, attackerOptional, excess) => {
+    // Static imports would reuse the language already set by the test setup.
+    vi.resetModules();
+    const { mateDefenderRoyalError } = await import("./start-position");
+    const { setLanguage } = await import("./i18n");
+    setLanguage(language);
+
+    const missing = mateDefenderRoyalError(`${EMPTY} b`);
+    expect(missing).toMatch(absent);
+    expect(missing).toMatch(guidance);
+    expect(missing).toMatch(attackerOptional);
+    expect(mateDefenderRoyalError(`${EMPTY.replace("12", "kkkk8")} b`)).toMatch(excess);
   });
 });
 

@@ -7,7 +7,7 @@ import type { Key } from "shogiground/types";
 
 import { INITIAL_BOARD_SFEN } from "./board";
 import { queryElement } from "./dom";
-import { createPositionEditor } from "./position-editor";
+import { createMatePositionEditor, createPositionEditor } from "./position-editor";
 import type { PositionEditorOptions } from "./position-editor";
 import type { PositionPreview } from "./position-preview";
 
@@ -19,6 +19,8 @@ vi.mock("shogiground", async (importOriginal) => {
 // A gote king on 1a, a sente king on 12l, and a sente gold on 1l.
 const EMPTY = "12/12/12/12/12/12/12/12/12/12/12/12";
 const BOARD = "11k/12/12/12/12/12/12/12/12/12/12/K10G";
+const MATE_BOARD = BOARD.replace("K10G", "11G");
+const MATE_SFEN = `${MATE_BOARD} b - 41`;
 const BASE = `${BOARD} w 5f 41 2a`;
 const COMMAND = `position sfen ${BASE} moves 1a2a=`;
 const OTHER_COMMAND = `position sfen ${BASE} moves 1a1b`;
@@ -33,11 +35,14 @@ const OTHER_PREVIEW_BOARD = "12/11k/12/12/12/12/12/12/12/12/12/K10G";
 const RULES = "L1,L2,P0,P3,R1,E1,E3";
 const instances: Api[] = [];
 
-function setup(options: Partial<PositionEditorOptions> = {}, root = document.createElement("div")) {
+function setup(
+  options: Partial<PositionEditorOptions> = {},
+  { root = document.createElement("div"), createEditor = createPositionEditor } = {},
+) {
   const preview = vi.fn<PositionEditorOptions["preview"]>().mockResolvedValue(PREVIEW_RESPONSE);
   const finish = vi.fn();
   document.body.append(root);
-  const editor = createPositionEditor(root, {
+  const editor = createEditor(root, {
     initial: { startPosition: { baseSfen: BASE, moves: [] }, boardSfen: BASE, boards: [], canonicalMoves: [] },
     orientation: "black",
     rules: RULES,
@@ -258,7 +263,7 @@ it.each(["success", "failure"])("ignores a late preview %s after cancel and reop
   first.cancel.click();
   expect(first.finish).toHaveBeenCalledExactlyOnceWith();
   expect(first.api.state.dom.destroyed).toBe(true);
-  const reopened = setup({}, first.root);
+  const reopened = setup({}, { root: first.root });
   if (outcome === "success") request.resolve(PREVIEW_RESPONSE);
   else request.reject(new Error("古い照会の失敗"));
   await Promise.resolve();
@@ -367,4 +372,90 @@ it("reports the missing side and enables apply after adding its prince", () => {
   input(source, "12/12/12/12/12/12/12/12/12/12/12/+E10G b - 41");
   expect(error.textContent).toBe("後手の王駒がありません。");
   expect(apply.disabled).toBe(true);
+});
+
+it("applies a mate diagram without an attacking royal", () => {
+  const { source, apply, finish } = setup({}, { createEditor: createMatePositionEditor });
+  input(source, MATE_SFEN);
+
+  expect(apply.disabled).toBe(false);
+  apply.click();
+  expect(finish).toHaveBeenCalledExactlyOnceWith({
+    startPosition: { baseSfen: MATE_SFEN, moves: [] }, boardSfen: MATE_SFEN, boards: [], canonicalMoves: [],
+  });
+});
+
+it("still rejects the same diagram in the normal position editor", () => {
+  const { source, apply, error } = setup();
+  input(source, MATE_SFEN);
+
+  expect(apply.disabled).toBe(true);
+  expect(error.textContent).toBe("先手の王駒がありません。");
+});
+
+it("immediately blocks mate apply when the turn changes to leave the defender without royals", () => {
+  const { source, turn, apply, error } = setup({}, { createEditor: createMatePositionEditor });
+  input(source, MATE_SFEN);
+  expect(apply.disabled).toBe(false);
+
+  turn.value = "w";
+  turn.dispatchEvent(new Event("change"));
+  expect(apply.disabled).toBe(true);
+  expect(error.textContent).toContain("先手");
+
+  turn.value = "b";
+  turn.dispatchEvent(new Event("change"));
+  expect(apply.disabled).toBe(false);
+  expect(error.textContent).toBe("");
+});
+
+it("blocks mate apply if a board edit adds a third defending royal", () => {
+  const { root, api, source, apply, error } = setup({}, { createEditor: createMatePositionEditor });
+  input(source, `${MATE_BOARD.replace("11k", "10k+e")} b - 41`);
+  expect(apply.disabled).toBe(false);
+
+  choose(root, '[data-color="gote"] button[data-piece="k"]');
+  select(api, "3a");
+  expect(apply.disabled).toBe(true);
+  expect(error.textContent).toContain("3枚");
+});
+
+it("validates the defender in the final position after previewing one move", async () => {
+  const { source, turn, preview, apply, error } = setup({}, { createEditor: createMatePositionEditor });
+  const request = pending(preview);
+  const base = `${MATE_BOARD} w - 41`;
+  input(source, `position sfen ${base} moves 1a2a`);
+  expect(apply.disabled).toBe(true);
+
+  const finalBoard = MATE_BOARD.replace("11k", "10k1");
+  request.resolve({
+    sfen: `${finalBoard} b - 42`,
+    boards: [`${finalBoard} b`],
+    canonicalMoves: ["1a2a"],
+  });
+  await Promise.resolve();
+
+  expect(turn.value).toBe("b");
+  expect(apply.disabled).toBe(false);
+  expect(error.textContent).toBe("");
+});
+
+it("blocks mate apply after one previewed move leaves the new defender without royals", async () => {
+  const { source, turn, preview, apply, error } = setup({}, { createEditor: createMatePositionEditor });
+  input(source, MATE_SFEN);
+  expect(apply.disabled).toBe(false);
+
+  const request = pending(preview);
+  input(source, `position sfen ${MATE_SFEN} moves 1l1k`);
+  const finalBoard = MATE_BOARD.replace(/12\/11G$/, "11G/12");
+  request.resolve({
+    sfen: `${finalBoard} w - 42`,
+    boards: [`${finalBoard} w`],
+    canonicalMoves: ["1l1k"],
+  });
+  await Promise.resolve();
+
+  expect(turn.value).toBe("w");
+  expect(apply.disabled).toBe(true);
+  expect(error.textContent).toContain("先手");
 });

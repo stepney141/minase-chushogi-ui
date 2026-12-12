@@ -9,6 +9,7 @@ import type { PositionPreviewQuery } from "./position-preview";
 import {
   INITIAL_START_POSITION,
   formatStartPosition,
+  mateDefenderRoyalError,
   missingRoyalSeats,
   normalizeExtendedSfen,
   parseStartPosition,
@@ -109,9 +110,27 @@ function boardField(sfen: string): string {
   return sfen.slice(0, sfen.indexOf(" "));
 }
 
-export function createPositionEditor(
+export function createPositionEditor(container: HTMLElement, options: PositionEditorOptions): PositionEditor {
+  return createEditor(container, options, (sfen) => {
+    const missing = missingRoyalSeats(sfen);
+    if (missing.length === 0) return undefined;
+    const seats = missing.map(seatName);
+    return tr({
+      ja: `${seats.join("と")}の王駒がありません。`,
+      en: `${seats.join(" and ")} ${seats.length === 1 ? "has" : "have"} no royal piece.`,
+    });
+  });
+}
+
+/** Opens a mate diagram editor that requires royals only on the defending side. */
+export function createMatePositionEditor(container: HTMLElement, options: PositionEditorOptions): PositionEditor {
+  return createEditor(container, options, mateDefenderRoyalError);
+}
+
+function createEditor(
   container: HTMLElement,
   { initial, orientation, rules, preview, finish }: PositionEditorOptions,
+  royalError: (sfen: string) => string | undefined,
 ): PositionEditor {
   container.innerHTML = `
     <div class="position-editor">
@@ -220,13 +239,9 @@ export function createPositionEditor(
   }
 
   function renderStatus(): void {
-    const missing = missingRoyalSeats(draft.boardSfen);
-    apply.disabled = !confirmed || missing.length > 0;
-    const seats = missing.map(seatName);
-    error.textContent = inputError || (seats.length === 0 ? "" : tr({
-      ja: `${seats.join("と")}の王駒がありません。`,
-      en: `${seats.join(" and ")} ${seats.length === 1 ? "has" : "have"} no royal piece.`,
-    }));
+    const royalMessage = royalError(draft.boardSfen);
+    apply.disabled = !confirmed || royalMessage !== undefined;
+    error.textContent = inputError || royalMessage || "";
   }
 
   function setDraft(next: PositionDraft): void {

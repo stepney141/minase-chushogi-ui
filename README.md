@@ -47,6 +47,11 @@ import "@stepney141/minase-chushogi-ui/styles.css";
 関数は起点の SFEN、USI の着手列、規則の指定文字列を受け取り、着手を適用した後の局面の SFEN（`sfen`）と着手ごとの盤面の列（`boards`）を `Promise<PositionPreview>` で返す。
 `PositionPreview.canonicalMoves` には、実戦手と解析候補の照合に使う正規化済み着手を入力順に格納する。
 
+詰み探索の問題図を編集する場合は、`@stepney141/minase-chushogi-ui/position-editor` から読み込める `createMatePositionEditor` を使う。
+通常対局用の `createPositionEditor` は、先手と後手の双方に王駒（王将、玉将、または太子）が1枚以上あることを要求する。
+これに対し、`createMatePositionEditor` は着手を適用した後の手番の相手（受け方）の王駒が1枚または2枚であることを検査し、攻め方の王駒がない片玉図面を受け付ける。
+座席ごとの王駒の枚数を数える `royalCounts` と、受け方の王駒の枚数を検査する `mateDefenderRoyalError` は、`@stepney141/minase-chushogi-ui/start-position` から読み込める。
+
 `./analysis` は、棋譜から解析対象を求め、探索結果をまとめて実戦手の順位を判定する関数を提供する。
 `./analysis-panel` は、解析操作と結果の表示を担う。
 探索情報カードと組み合わせる場合は、`searchInfoTemplate(seats, { analysis: true })` で解析欄を配置し、`createAnalysisPanel(root, handlers)` で操作を配線する。
